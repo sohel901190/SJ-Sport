@@ -36,7 +36,8 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_DEV = process.env.npm_lifecycle_event === 'dev' || process.env.NODE_ENV === 'development';
+const IS_PROD = !IS_DEV || process.env.NODE_ENV === 'production';
 
 const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
@@ -1095,7 +1096,7 @@ async function startServer(): Promise<void> {
       ctaBn: String(body.ctaBn || 'কিনুন').slice(0, 80),
       ctaEn: String(body.ctaEn || 'Shop Now').slice(0, 80),
       ctaLink: String(body.ctaLink || 'shop').slice(0, 200),
-      image: String(body.image || '/src/assets/images/hero_athletic_editorial_1796726595281.jpg').slice(0, 1000),
+      image: String(body.image || '/images/hero_athletic_editorial_1796726595281.jpg').slice(0, 1000),
       order: Number(body.order ?? store.banners.length + 1),
       active: body.active !== undefined ? Boolean(body.active) : true,
       updatedAt: new Date().toISOString(),
@@ -1367,17 +1368,25 @@ async function startServer(): Promise<void> {
     res.json({ version: store.version, refreshedAt: new Date().toISOString() });
   });
 
+  app.use(express.static(PUBLIC_DIR));
+  app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
+
   // Vite dev middleware or production static serving
-  if (!IS_PROD) {
+  const distIndex = path.resolve(DIST_DIR, 'index.html');
+  if (IS_PROD && fs.existsSync(distIndex)) {
+    app.use(express.static(DIST_DIR));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(distIndex);
+    });
+  } else if (!IS_PROD) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(DIST_DIR));
     app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.resolve(DIST_DIR, 'index.html'));
+      res.sendFile(path.resolve(__dirname, 'index.html'));
     });
   }
 
