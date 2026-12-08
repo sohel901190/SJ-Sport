@@ -42,8 +42,10 @@ const IS_PROD = !IS_DEV || process.env.NODE_ENV === 'production';
 const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
+const UPLOADS_DIR = path.resolve(PUBLIC_DIR, 'uploads');
 const PUBLIC_CATALOG_PATH = path.resolve(PUBLIC_DIR, 'catalog.json');
 const DIST_DIR = path.resolve(__dirname, 'dist');
+const DIST_UPLOADS_DIR = path.resolve(DIST_DIR, 'uploads');
 const FIREBASE_CONFIG_PATH = path.resolve(__dirname, 'firebase-applet-config.json');
 
 const RUNTIME_SESSION_SECRET = crypto.randomBytes(32);
@@ -121,6 +123,9 @@ function ensureDirs(): void {
   }
   if (!fs.existsSync(PUBLIC_DIR)) {
     fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
 }
 
@@ -345,6 +350,23 @@ function sanitizeId(raw: string, fallbackPrefix = 'id'): string {
   return cleaned || `${fallbackPrefix}-${Date.now()}`;
 }
 
+function sanitizeImageUrl(raw: unknown, fallback = ''): string {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s) return fallback;
+  if (s.startsWith('/src/assets/images/')) {
+    return s.replace('/src/assets/images/', '/images/');
+  }
+  if (s === 'https://imgur.com/ZV2ww0p.png' || s === 'http://imgur.com/ZV2ww0p.png') {
+    return 'https://i.imgur.com/ZV2ww0p.png';
+  }
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= 750000) {
+    return s;
+  }
+  if (s.startsWith('/') && !s.startsWith('//')) return s.slice(0, 1000);
+  if (/^https?:\/\//i.test(s)) return s.slice(0, 1000);
+  return fallback;
+}
+
 function isSafeHttpsWorkerUrl(rawUrl: string): boolean {
   if (!rawUrl) return false;
   try {
@@ -528,7 +550,7 @@ async function checkSteadfastStatus(order: Order): Promise<SteadfastDispatchResu
 
 async function startServer(): Promise<void> {
   const app = express();
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '12mb' }));
 
   // SSE endpoint for zero-latency cross-device sync
   app.get('/api/events', (req: Request, res: Response) => {
@@ -972,6 +994,36 @@ async function startServer(): Promise<void> {
     });
   });
 
+  // Admin Image Upload (saves locally in public/uploads & dist/uploads and returns short /uploads/... URL)
+  app.post('/api/admin/upload', requireAdmin, (req: AdminRequest, res: Response) => {
+    const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl.trim() : '';
+    const m = /^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl);
+    if (!m) {
+      res.status(400).json({ error: 'Only PNG, JPEG, WEBP, or GIF images are supported.' });
+      return;
+    }
+    const extRaw = m[1].toLowerCase();
+    const ext = extRaw === 'jpeg' ? 'jpg' : extRaw;
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length === 0 || buf.length > 5 * 1024 * 1024) {
+      res.status(400).json({ error: 'Image must be between 1 byte and 5 MB.' });
+      return;
+    }
+    ensureDirs();
+    const filename = `sj-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const filePath = path.resolve(UPLOADS_DIR, filename);
+    fs.writeFileSync(filePath, buf);
+    if (fs.existsSync(DIST_DIR)) {
+      try {
+        if (!fs.existsSync(DIST_UPLOADS_DIR)) fs.mkdirSync(DIST_UPLOADS_DIR, { recursive: true });
+        fs.writeFileSync(path.resolve(DIST_UPLOADS_DIR, filename), buf);
+      } catch {
+        // ignore if dist is read-only
+      }
+    }
+    res.status(201).json({ url: `/uploads/${filename}`, size: buf.length });
+  });
+
   // Admin Products CRUD
   app.post('/api/admin/products', requireAdmin, (req: AdminRequest, res: Response) => {
     const body = req.body as Partial<Product>;
@@ -1002,7 +1054,13 @@ async function startServer(): Promise<void> {
       stock: Math.max(0, Math.floor(Number(body.stock ?? 0))),
       sizes: Array.isArray(body.sizes) ? body.sizes.slice(0, 20).map(String) : ['M', 'L', 'XL'],
       colors: Array.isArray(body.colors) ? body.colors.slice(0, 20).map(String) : [],
-      images: Array.isArray(body.images) ? body.images.slice(0, 15) : [],
+      images: Array.isArray(body.images)
+        ? body.images.slice(0, 15).map((im) => ({
+            url: sanitizeImageUrl(im?.url, '/images/product_tech_jersey_1796726595985.jpg'),
+            colorName: String(im?.colorName || 'Standard').slice(0, 60),
+            colorHex: String(im?.colorHex || '#111827').slice(0, 20),
+          }))
+        : [],
       youtubeUrl: String(body.youtubeUrl || '').slice(0, 500),
       sections: Array.isArray(body.sections) ? body.sections.slice(0, 15) : ['new_arrivals'],
       sku: String(body.sku || `SJ-${Date.now().toString().slice(-4)}`).slice(0, 64),
@@ -1055,7 +1113,7 @@ async function startServer(): Promise<void> {
       slug,
       nameBn: String(body.nameBn || body.nameEn || 'ক্যাটাগরি').slice(0, 120),
       nameEn: String(body.nameEn || body.nameBn || 'Category').slice(0, 120),
-      image: String(body.image || '').slice(0, 1000),
+      image: sanitizeImageUrl(body.image, '/images/product_tech_jersey_1796726595985.jpg'),
       order: Number(body.order ?? store.categories.length + 1),
       active: body.active !== undefined ? Boolean(body.active) : true,
       updatedAt: new Date().toISOString(),
@@ -1096,7 +1154,7 @@ async function startServer(): Promise<void> {
       ctaBn: String(body.ctaBn || 'কিনুন').slice(0, 80),
       ctaEn: String(body.ctaEn || 'Shop Now').slice(0, 80),
       ctaLink: String(body.ctaLink || 'shop').slice(0, 200),
-      image: String(body.image || '/images/hero_athletic_editorial_1796726595281.jpg').slice(0, 1000),
+      image: sanitizeImageUrl(body.image, '/images/hero_athletic_editorial_1796726595281.jpg'),
       order: Number(body.order ?? store.banners.length + 1),
       active: body.active !== undefined ? Boolean(body.active) : true,
       updatedAt: new Date().toISOString(),
@@ -1268,6 +1326,18 @@ async function startServer(): Promise<void> {
       ...store.settings,
       ...incoming,
       id: 'main',
+      logoUrl: incoming.logoUrl !== undefined ? sanitizeImageUrl(incoming.logoUrl, store.settings.logoUrl) : store.settings.logoUrl,
+      faviconUrl: incoming.faviconUrl !== undefined ? sanitizeImageUrl(incoming.faviconUrl, store.settings.faviconUrl) : store.settings.faviconUrl,
+      socialPosts: Array.isArray(incoming.socialPosts)
+        ? incoming.socialPosts.slice(0, 20).map((sp) => ({
+            id: sanitizeId(String(sp?.id || `soc-${Date.now()}`), 'soc'),
+            platform: ['instagram', 'tiktok', 'facebook', 'youtube'].includes(String(sp?.platform)) ? sp.platform : 'instagram',
+            titleBn: String(sp?.titleBn || '').slice(0, 160),
+            titleEn: String(sp?.titleEn || '').slice(0, 160),
+            image: sanitizeImageUrl(sp?.image, '/images/hero_athletic_editorial_1796726595281.jpg'),
+            link: sanitizeImageUrl(sp?.link, '#'),
+          }))
+        : store.settings.socialPosts,
       sections: {
         ...store.settings.sections,
         ...(incoming.sections || {}),
@@ -1368,6 +1438,8 @@ async function startServer(): Promise<void> {
     res.json({ version: store.version, refreshedAt: new Date().toISOString() });
   });
 
+  app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '30d' }));
+  app.use('/images', express.static(path.resolve(PUBLIC_DIR, 'images'), { maxAge: '7d' }));
   app.use(express.static(PUBLIC_DIR));
   app.use('/src/assets', express.static(path.resolve(__dirname, 'src/assets')));
 

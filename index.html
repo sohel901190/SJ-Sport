@@ -9,7 +9,8 @@
   <meta property="og:description" content="Bangladesh's modern athletic &amp; minimalist fashion storefront with multi-variant ordering, Steadfast Courier integration, and live order tracking." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link id="dynamic-favicon" rel="icon" type="image/png" href="https://imgur.com/ZV2ww0p.png" />
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="https://i.imgur.com/ZV2ww0p.png" />
+  <link rel="preload" as="image" href="/images/hero_athletic_editorial_1796726595281.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -219,7 +220,21 @@
     .prod-prices { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .price-sale { font-weight: 800; font-size: 16px; color: var(--primary); font-family: 'JetBrains Mono', monospace; }
     .price-reg { font-size: 12.5px; color: var(--muted); text-decoration: line-through; font-family: 'JetBrains Mono', monospace; }
-    .price-ws { font-size: 11px; color: #065F46; background: #D1FAE5; padding: 1px 6px; border-radius: 5px; font-weight: 600; }
+    .upload-btn-label {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+      background: #111827; color: #fff; cursor: pointer; white-space: nowrap; transition: opacity 0.15s;
+    }
+    .upload-btn-label:hover { opacity: 0.9; }
+    .upload-btn-label input[type="file"] { display: none; }
+    .img-row-card {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: #F9FAFB;
+    }
+    .img-thumb-box {
+      width: 56px; height: 64px; border-radius: 8px; object-fit: cover;
+      border: 1px solid var(--border); background: #fff; flex-shrink: 0;
+    }
 
     /* PDP Layout */
     .pdp-grid { display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 20px; }
@@ -610,8 +625,8 @@
       settings: {
         id: 'main',
         brandName: '𝑺𝑱 𝑺𝒑𝒐𝒓𝒕𝒔',
-        logoUrl: 'https://imgur.com/ZV2ww0p.png',
-        faviconUrl: 'https://imgur.com/ZV2ww0p.png',
+        logoUrl: 'https://i.imgur.com/ZV2ww0p.png',
+        faviconUrl: 'https://i.imgur.com/ZV2ww0p.png',
         primaryColor: '#111827',
         accentColor: '#B91C1C',
         defaultLang: 'bn',
@@ -723,12 +738,116 @@
         .replace(/'/g, '&#39;');
     }
 
+    const DEFAULT_IMG = '/images/product_tech_jersey_1796726595985.jpg';
+    const DEFAULT_HERO = '/images/hero_athletic_editorial_1796726595281.jpg';
+    const DEFAULT_LOGO = 'https://i.imgur.com/ZV2ww0p.png';
+    const INLINE_SVG_PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500"><rect width="400" height="500" fill="#F3F4F6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="#6B7280">SJ SPORTS</text></svg>'
+    );
+    window.__SJ_SVG_FB = INLINE_SVG_PLACEHOLDER;
+
     function safeUrl(u, fallback) {
-      const s = String(u || '').trim();
+      let s = String(u || '').trim();
       if (!s) return fallback || '';
+      if (s.indexOf('/src/assets/images/') === 0) {
+        s = s.replace('/src/assets/images/', '/images/');
+      }
+      if (s === 'https://imgur.com/ZV2ww0p.png' || s === 'http://imgur.com/ZV2ww0p.png') {
+        s = DEFAULT_LOGO;
+      }
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
       if (s.startsWith('/') && !s.startsWith('//')) return s;
       if (/^https?:\/\//i.test(s)) return s;
       return fallback || '';
+    }
+
+    function imgAttrs(fallback) {
+      const fb = safeUrl(fallback, DEFAULT_IMG) || DEFAULT_IMG;
+      return ' referrerpolicy="no-referrer" decoding="async" loading="eager" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=\'' + fb.replace(/'/g, '') + '\';}else{this.onerror=null;this.src=window.__SJ_SVG_FB;}" ';
+    }
+
+    function normalizeCatalogData(cat) {
+      if (!cat || typeof cat !== 'object') return clone(DEFAULT_CATALOG);
+      if (Array.isArray(cat.products)) {
+        cat.products = cat.products.map(function (p) {
+          if (Array.isArray(p.images)) {
+            p.images = p.images.map(function (im) {
+              return Object.assign({}, im, { url: safeUrl(im && im.url, DEFAULT_IMG) });
+            });
+          }
+          return p;
+        });
+      }
+      if (Array.isArray(cat.categories)) {
+        cat.categories = cat.categories.map(function (c) {
+          return Object.assign({}, c, { image: safeUrl(c && c.image, DEFAULT_IMG) });
+        });
+      }
+      if (Array.isArray(cat.banners)) {
+        cat.banners = cat.banners.map(function (b) {
+          return Object.assign({}, b, { image: safeUrl(b && b.image, DEFAULT_HERO) });
+        });
+      }
+      if (cat.settings) {
+        cat.settings.logoUrl = safeUrl(cat.settings.logoUrl, DEFAULT_LOGO);
+        cat.settings.faviconUrl = safeUrl(cat.settings.faviconUrl, DEFAULT_LOGO);
+        if (Array.isArray(cat.settings.socialPosts)) {
+          cat.settings.socialPosts = cat.settings.socialPosts.map(function (sp) {
+            return Object.assign({}, sp, { image: safeUrl(sp && sp.image, DEFAULT_HERO) });
+          });
+        }
+      }
+      return cat;
+    }
+
+    function compressImageFile(file, maxDim, quality) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Failed to read image file')); };
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onerror = function () { reject(new Error('Invalid image file')); };
+          img.onload = function () {
+            const m = maxDim || 1000;
+            let w = img.width || m;
+            let h = img.height || m;
+            if (w > m || h > m) {
+              if (w >= h) { h = Math.round((h * m) / w); w = m; }
+              else { w = Math.round((w * m) / h); h = m; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const mime = (file.type === 'image/png' && file.size < 180000) ? 'image/png' : 'image/jpeg';
+            resolve(canvas.toDataURL(mime, quality || 0.84));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        throw new Error('Please choose a valid image file.');
+      }
+      const dataUrl = await compressImageFile(file, 1000, 0.84);
+      if (state.admin.token) {
+        try {
+          const res = await adminApi('/api/admin/upload', {
+            method: 'POST',
+            body: JSON.stringify({ filename: file.name, dataUrl: dataUrl })
+          });
+          if (res && res.url) return res.url;
+        } catch (err) {
+          console.warn('Server upload failed, falling back to compressed inline image:', err);
+        }
+      }
+      return await compressImageFile(file, 640, 0.72);
     }
 
     function formatBDT(n) {
@@ -810,7 +929,7 @@
     }
 
     // Application State
-    const initialCatalog = readJson(CACHE_KEY, null) || clone(DEFAULT_CATALOG);
+    const initialCatalog = normalizeCatalogData(readJson(CACHE_KEY, null) || clone(DEFAULT_CATALOG));
     const state = {
       catalog: initialCatalog,
       lang: readJson(LANG_KEY, (initialCatalog.settings && initialCatalog.settings.defaultLang) || 'bn'),
@@ -865,6 +984,10 @@
         tab: 'overview',
         data: null,
         editingProduct: null,
+        catDraft: { slug: '', nameBn: '', nameEn: '', image: DEFAULT_IMG },
+        bannerDraft: { id: '', titleBn: '', titleEn: '', subtitleBn: '', subtitleEn: '', image: DEFAULT_HERO },
+        brandingDraft: null,
+        socialDraft: null,
         openOrderId: null,
         orderSearch: '',
         orderStatusFilter: 'all',
@@ -889,7 +1012,7 @@
         document.title = s.brandName + ' — Modern Fashion & Athletic Apparel';
       }
       const fav = document.getElementById('dynamic-favicon');
-      if (fav && s.faviconUrl) fav.href = safeUrl(s.faviconUrl, 'https://imgur.com/ZV2ww0p.png');
+      if (fav && s.faviconUrl) fav.href = safeUrl(s.faviconUrl, DEFAULT_LOGO);
     }
 
     // Dynamic Firebase Loader (Never blocks initial render!)
@@ -946,6 +1069,7 @@
         if (revSnap && !revSnap.empty) { state.catalog.reviews = revSnap.docs.map(d => d.data()); changed = true; }
         if (coupSnap && !coupSnap.empty) { state.catalog.coupons = coupSnap.docs.map(d => d.data()); changed = true; }
         if (changed) {
+          normalizeCatalogData(state.catalog);
           writeJson(CACHE_KEY, state.catalog);
           applyThemeSettings();
           render();
@@ -960,8 +1084,8 @@
         if (resp.ok) {
           const data = await resp.json();
           if (data && Array.isArray(data.products)) {
-            state.catalog = data;
-            writeJson(CACHE_KEY, data);
+            state.catalog = normalizeCatalogData(data);
+            writeJson(CACHE_KEY, state.catalog);
             applyThemeSettings();
             render();
           }
@@ -1119,13 +1243,13 @@
       const name = l === 'bn' ? p.nameBn : p.nameEn;
       const unit = p.salePrice > 0 ? p.salePrice : p.regularPrice;
       const disc = p.regularPrice > unit ? Math.round(((p.regularPrice - unit) / p.regularPrice) * 100) : (p.discountPercent || 0);
-      const img = safeUrl(p.images && p.images[0] && p.images[0].url, '/images/product_tech_jersey_1796726595985.jpg');
+      const img = safeUrl(p.images && p.images[0] && p.images[0].url, DEFAULT_IMG);
       const inWish = state.wishlistIds.includes(p.id);
       const inComp = state.compareIds.includes(p.id);
       return (
         '<div class="prod-card">' +
           '<div class="prod-img-wrap" data-action="open-product" data-id="' + esc(p.id) + '">' +
-            '<img src="' + esc(img) + '" alt="' + esc(name) + '" loading="lazy" onerror="this.src=\'/images/product_tech_jersey_1796726595985.jpg\'">' +
+            '<img src="' + esc(img) + '" alt="' + esc(name) + '"' + imgAttrs(DEFAULT_IMG) + '>' +
             '<div class="prod-badges">' +
               (disc > 0 ? '<span class="badge badge-red">-' + disc + '%</span>' : '') +
               (p.stock <= 0 ? '<span class="badge badge-dark">' + esc(t.outOfStock) + '</span>' :
@@ -1141,7 +1265,6 @@
             '<div class="prod-prices">' +
               '<span class="price-sale">' + formatBDT(unit) + '</span>' +
               (p.regularPrice > unit ? '<span class="price-reg">' + formatBDT(p.regularPrice) + '</span>' : '') +
-              (p.wholesalePrice > 0 ? '<span class="price-ws">' + esc(t.wholesale) + ' ' + formatBDT(p.wholesalePrice) + '</span>' : '') +
             '</div>' +
             '<div style="display:flex;gap:6px;margin-top:auto;padding-top:6px;">' +
               '<button type="button" class="btn btn-primary btn-sm" style="flex:1;" data-action="quick-add" data-id="' + esc(p.id) + '"' + (p.stock <= 0 ? ' disabled' : '') + '>' + esc(t.addToCart) + '</button>' +
@@ -1170,7 +1293,7 @@
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<button type="button" class="icon-btn mobile-only" data-action="toggle-mobile-menu">' + svgIcon('menu', 20) + '</button>' +
               '<a href="#home" class="brand-link" data-action="go-home">' +
-                '<img class="brand-logo" src="' + esc(safeUrl(s.logoUrl, 'https://imgur.com/ZV2ww0p.png')) + '" alt="' + esc(s.brandName) + '" onerror="this.style.display=\'none\'">' +
+                '<img class="brand-logo" src="' + esc(safeUrl(s.logoUrl, DEFAULT_LOGO)) + '" alt="' + esc(s.brandName) + '"' + imgAttrs(DEFAULT_IMG) + '>' +
                 '<span class="font-display">' + esc(s.brandName) + '</span>' +
               '</a>' +
             '</div>' +
@@ -1212,7 +1335,7 @@
         const b = activeBanners[state.bannerIdx % activeBanners.length];
         html += (
           '<div class="hero-wrap">' +
-            '<img class="hero-img" src="' + esc(safeUrl(b.image, '/images/hero_athletic_editorial_1796726595281.jpg')) + '" alt="' + esc(l === 'bn' ? b.titleBn : b.titleEn) + '">' +
+            '<img class="hero-img" src="' + esc(safeUrl(b.image, DEFAULT_HERO)) + '" alt="' + esc(l === 'bn' ? b.titleBn : b.titleEn) + '"' + imgAttrs(DEFAULT_HERO) + '>' +
             '<div class="hero-grad"></div>' +
             '<div class="hero-content">' +
               '<h1 class="hero-title font-display">' + esc(l === 'bn' ? b.titleBn : b.titleEn) + '</h1>' +
@@ -1235,7 +1358,7 @@
             '<div class="grid-cats">' +
               activeCats.map(c => (
                 '<button type="button" class="cat-card" data-action="go-shop" data-cat="' + esc(c.slug) + '" data-sec="all">' +
-                  '<img src="' + esc(safeUrl(c.image, '/images/product_tech_jersey_1796726595985.jpg')) + '" alt="' + esc(l === 'bn' ? c.nameBn : c.nameEn) + '" loading="lazy">' +
+                  '<img src="' + esc(safeUrl(c.image, DEFAULT_IMG)) + '" alt="' + esc(l === 'bn' ? c.nameBn : c.nameEn) + '"' + imgAttrs(DEFAULT_IMG) + '>' +
                   '<div class="cat-card-label">' + esc(l === 'bn' ? c.nameBn : c.nameEn) + '</div>' +
                 '</button>'
               )).join('') +
@@ -1294,7 +1417,7 @@
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">' +
               s.socialPosts.map(post => (
                 '<a href="' + esc(safeUrl(post.link, '#')) + '" target="_blank" rel="noopener noreferrer" class="cat-card">' +
-                  '<img src="' + esc(safeUrl(post.image, '/images/hero_athletic_editorial_1796726595281.jpg')) + '" alt="' + esc(l === 'bn' ? post.titleBn : post.titleEn) + '">' +
+                  '<img src="' + esc(safeUrl(post.image, DEFAULT_HERO)) + '" alt="' + esc(l === 'bn' ? post.titleBn : post.titleEn) + '"' + imgAttrs(DEFAULT_HERO) + '>' +
                   '<div class="cat-card-label"><span class="badge badge-dark" style="margin-bottom:4px;text-transform:uppercase;">' + esc(post.platform) + '</span><div>' + esc(l === 'bn' ? post.titleBn : post.titleEn) + '</div></div>' +
                 '</a>'
               )).join('') +
@@ -1391,7 +1514,7 @@
           '<div class="pdp-grid">' +
             '<div>' +
               '<div class="pdp-main-img-box ' + (state.pdpZoom ? 'zoomed' : '') + '" data-action="toggle-pdp-zoom">' +
-                '<img src="' + esc(safeUrl(activeImg.url, '/images/product_tech_jersey_1796726595985.jpg')) + '" alt="' + esc(l === 'bn' ? p.nameBn : p.nameEn) + '">' +
+                '<img src="' + esc(safeUrl(activeImg.url, DEFAULT_IMG)) + '" alt="' + esc(l === 'bn' ? p.nameBn : p.nameEn) + '"' + imgAttrs(DEFAULT_IMG) + '>' +
                 '<button type="button" class="prod-float-btn" style="position:absolute;bottom:12px;right:12px;z-index:4;" data-action="open-lightbox">' + svgIcon('expand', 16) + '</button>' +
               '</div>' +
               '<div class="pdp-thumbs">' +
@@ -1399,7 +1522,7 @@
                   const picked = state.pdpSelections.some(sel => sel.colorName === (im.colorName || 'Color ' + (idx + 1)));
                   return (
                     '<div class="pdp-thumb-card ' + (idx === (state.pdpImgIdx % imgs.length) ? 'active' : '') + '">' +
-                      '<img src="' + esc(safeUrl(im.url)) + '" alt="' + esc(im.colorName) + '" data-action="set-pdp-img" data-idx="' + idx + '">' +
+                      '<img src="' + esc(safeUrl(im.url, DEFAULT_IMG)) + '" alt="' + esc(im.colorName) + '"' + imgAttrs(DEFAULT_IMG) + ' data-action="set-pdp-img" data-idx="' + idx + '">' +
                       '<div style="padding:3px 4px;font-size:10.5px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(im.colorName || ('Color ' + (idx + 1))) + '</div>' +
                       '<button type="button" class="pdp-pick-btn ' + (picked ? 'picked' : '') + '" data-action="toggle-pick-color" data-idx="' + idx + '">' + esc(picked ? t.pickedColor : t.pickColor) + '</button>' +
                     '</div>'
@@ -1417,7 +1540,6 @@
               '<div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px;">' +
                 '<span class="price-sale" style="font-size:26px;">' + formatBDT(unit) + '</span>' +
                 (p.regularPrice > unit ? '<span class="price-reg" style="font-size:16px;">' + formatBDT(p.regularPrice) + '</span>' : '') +
-                (p.wholesalePrice > 0 ? '<span class="price-ws">' + esc(t.wholesale) + ': ' + formatBDT(p.wholesalePrice) + '</span>' : '') +
               '</div>' +
               '<p style="color:#4B5563;font-size:14.5px;margin-bottom:20px;">' + esc(l === 'bn' ? p.descriptionBn : p.descriptionEn) + '</p>' +
 
@@ -1431,7 +1553,7 @@
                   state.pdpSelections.map(function (sel, rIdx) {
                     return (
                       '<div class="variant-row">' +
-                        '<img src="' + esc(safeUrl(sel.image, activeImg.url)) + '" alt="' + esc(sel.colorName) + '">' +
+                        '<img src="' + esc(safeUrl(sel.image, activeImg.url || DEFAULT_IMG)) + '" alt="' + esc(sel.colorName) + '"' + imgAttrs(DEFAULT_IMG) + '>' +
                         '<div style="flex:1;min-width:110px;">' +
                           '<div style="font-size:13px;font-weight:700;">' + esc(sel.colorName) + '</div>' +
                           '<div style="font-size:11.5px;color:var(--muted);">' + formatBDT(unit) + ' × ' + sel.qty + ' = <strong>' + formatBDT(unit * sel.qty) + '</strong></div>' +
@@ -1572,7 +1694,7 @@
               '<div style="display:grid;gap:10px;margin-bottom:14px;">' +
                 state.cart.map(it => (
                   '<div style="display:flex;gap:10px;align-items:center;">' +
-                    '<img src="' + esc(safeUrl(it.image, '/images/product_tech_jersey_1796726595985.jpg')) + '" style="width:48px;height:48px;border-radius:8px;object-fit:cover;">' +
+                    '<img src="' + esc(safeUrl(it.image, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + ' style="width:48px;height:48px;border-radius:8px;object-fit:cover;">' +
                     '<div style="flex:1;font-size:13px;"><div style="font-weight:700;">' + esc(l === 'bn' ? it.nameBn : it.nameEn) + '</div><div style="color:var(--muted);">' + esc(it.colorName) + ' · ' + esc(it.size) + ' × ' + it.qty + '</div></div>' +
                     '<strong class="font-mono">' + formatBDT(it.unitPrice * it.qty) + '</strong>' +
                   '</div>'
@@ -1688,7 +1810,7 @@
           '<div class="container" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px;">' +
             '<div>' +
               '<div id="secret-footer-logo" style="display:inline-flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:10px;user-select:none;">' +
-                '<img src="' + esc(safeUrl(s.logoUrl, 'https://imgur.com/ZV2ww0p.png')) + '" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;" alt="logo">' +
+                '<img src="' + esc(safeUrl(s.logoUrl, DEFAULT_LOGO)) + '"' + imgAttrs(DEFAULT_IMG) + ' style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;padding:2px;" alt="logo">' +
                 '<strong class="font-display" style="font-size:20px;color:#fff;">' + esc(s.brandName) + '</strong>' +
               '</div>' +
               '<p style="font-size:13px;color:#9CA3AF;">' + (l === 'bn' ? 'বাংলাদেশের আধুনিক মিনিমালিস্ট ও অ্যাথলেটিক ফ্যাশন ব্র্যান্ড।' : 'Modern minimalist & athletic fashion apparel across Bangladesh.') + '</p>' +
@@ -1763,7 +1885,7 @@
               '<div style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;">' +
                 (state.cart.length === 0 ? '<p style="text-align:center;color:var(--muted);margin-top:40px;">' + esc(t.emptyCart) + '</p>' : state.cart.map((it, idx) => (
                   '<div style="display:flex;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">' +
-                    '<img src="' + esc(safeUrl(it.image, '/images/product_tech_jersey_1796726595985.jpg')) + '" style="width:56px;height:68px;border-radius:8px;object-fit:cover;">' +
+                    '<img src="' + esc(safeUrl(it.image, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + ' style="width:56px;height:68px;border-radius:8px;object-fit:cover;">' +
                     '<div style="flex:1;font-size:13px;">' +
                       '<div style="font-weight:700;">' + esc(l === 'bn' ? it.nameBn : it.nameEn) + '</div>' +
                       '<div style="color:var(--muted);font-size:12px;">' + esc(it.colorName) + ' · ' + esc(it.size) + '</div>' +
@@ -1803,7 +1925,7 @@
               '<div style="flex:1;overflow-y:auto;padding:16px;display:grid;gap:12px;align-content:start;">' +
                 (wProds.length === 0 ? '<p style="color:var(--muted);text-align:center;margin-top:32px;">' + (l === 'bn' ? 'উইশলিস্ট খালি' : 'Wishlist is empty') + '</p>' : wProds.map(p => (
                   '<div style="display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">' +
-                    '<img src="' + esc(safeUrl(p.images && p.images[0] && p.images[0].url)) + '" style="width:52px;height:62px;object-fit:cover;border-radius:8px;">' +
+                    '<img src="' + esc(safeUrl(p.images && p.images[0] && p.images[0].url, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + ' style="width:52px;height:62px;object-fit:cover;border-radius:8px;">' +
                     '<div style="flex:1;font-size:13px;"><div style="font-weight:700;">' + esc(l === 'bn' ? p.nameBn : p.nameEn) + '</div><div class="font-mono">' + formatBDT(p.salePrice || p.regularPrice) + '</div></div>' +
                     '<button type="button" class="btn btn-primary btn-xs" data-action="open-product" data-id="' + esc(p.id) + '">' + (l === 'bn' ? 'দেখুন' : 'View') + '</button>' +
                     '<button type="button" class="btn btn-danger btn-xs" data-action="toggle-wish" data-id="' + esc(p.id) + '">' + svgIcon('trash', 13) + '</button>' +
@@ -1840,13 +1962,13 @@
 
       if (state.pdpLightbox && state.selectedProductId) {
         const p = state.catalog.products.find(x => x.id === state.selectedProductId);
-        const imgs = (p && p.images && p.images.length) ? p.images : [{ url: '/images/product_tech_jersey_1796726595985.jpg', colorName: '' }];
+        const imgs = (p && p.images && p.images.length) ? p.images : [{ url: DEFAULT_IMG, colorName: '' }];
         const im = imgs[state.pdpImgIdx % imgs.length];
         html += (
           '<div class="overlay" style="background:rgba(0,0,0,0.92);align-items:center;justify-content:center;" data-action="close-overlays">' +
             '<button type="button" class="hero-nav-btn" style="right:18px;top:18px;transform:none;" data-action="close-overlays">' + svgIcon('x', 20) + '</button>' +
             '<button type="button" class="hero-nav-btn" style="left:18px;" data-action="lb-prev" onclick="event.stopPropagation()">' + svgIcon('chevLeft', 20) + '</button>' +
-            '<img src="' + esc(safeUrl(im.url)) + '" style="max-width:90vw;max-height:85vh;object-fit:contain;border-radius:10px;" onclick="event.stopPropagation()">' +
+            '<img src="' + esc(safeUrl(im.url, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + ' style="max-width:90vw;max-height:85vh;object-fit:contain;border-radius:10px;" onclick="event.stopPropagation()">' +
             '<button type="button" class="hero-nav-btn" style="right:18px;" data-action="lb-next" onclick="event.stopPropagation()">' + svgIcon('chevRight', 20) + '</button>' +
           '</div>'
         );
@@ -1957,6 +2079,109 @@
       } catch {}
     }
 
+    function makeEmptyEditingProduct() {
+      const cats = (state.admin.data && state.admin.data.categories) || state.catalog.categories || [];
+      return {
+        id: '', nameBn: '', nameEn: '', descriptionBn: '', descriptionEn: '',
+        categorySlug: (cats[0] && cats[0].slug) || 'mens-athletic',
+        regularPrice: 1500, salePrice: 1200, wholesalePrice: 0, costPrice: 700,
+        stock: 25, sizes: ['M', 'L', 'XL'], colors: ['Black'],
+        images: [{ url: DEFAULT_IMG, colorName: 'Black', colorHex: '#111827' }],
+        youtubeUrl: '', sections: ['new_arrivals'], sku: 'SJ-' + Date.now().toString().slice(-4), active: true
+      };
+    }
+
+    function ensureEditingProduct() {
+      if (!state.admin.editingProduct) state.admin.editingProduct = makeEmptyEditingProduct();
+      if (!Array.isArray(state.admin.editingProduct.images) || !state.admin.editingProduct.images.length) {
+        state.admin.editingProduct.images = [{ url: DEFAULT_IMG, colorName: 'Standard', colorHex: '#111827' }];
+      }
+      return state.admin.editingProduct;
+    }
+
+    function captureProductFormDraft() {
+      const form = document.getElementById('adm-product-form');
+      if (!form) return;
+      const ep = ensureEditingProduct();
+      const val = function (id) { const el = document.getElementById(id); return el ? el.value : null; };
+      if (val('ep-nameBn') !== null) ep.nameBn = val('ep-nameBn');
+      if (val('ep-nameEn') !== null) ep.nameEn = val('ep-nameEn');
+      if (val('ep-descBn') !== null) ep.descriptionBn = val('ep-descBn');
+      if (val('ep-descEn') !== null) ep.descriptionEn = val('ep-descEn');
+      if (val('ep-cat') !== null) ep.categorySlug = val('ep-cat');
+      if (val('ep-reg') !== null) ep.regularPrice = Number(val('ep-reg') || 0);
+      if (val('ep-sale') !== null) ep.salePrice = Number(val('ep-sale') || 0);
+      if (val('ep-cost') !== null) ep.costPrice = Number(val('ep-cost') || 0);
+      if (val('ep-stock') !== null) ep.stock = Number(val('ep-stock') || 0);
+      if (val('ep-sku') !== null) ep.sku = val('ep-sku');
+      if (val('ep-yt') !== null) ep.youtubeUrl = val('ep-yt');
+      if (val('ep-sizes') !== null) ep.sizes = val('ep-sizes').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      const cbs = form.querySelectorAll('.ep-sec-cb');
+      if (cbs.length) ep.sections = Array.from(cbs).filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      const rows = form.querySelectorAll('.adm-img-row');
+      if (rows.length) {
+        ep.images = Array.from(rows).map(function (row) {
+          const u = row.querySelector('.adm-img-url');
+          const cn = row.querySelector('.adm-img-cname');
+          const ch = row.querySelector('.adm-img-chex');
+          return {
+            url: (u ? u.value.trim() : '') || DEFAULT_IMG,
+            colorName: (cn ? cn.value.trim() : '') || 'Standard',
+            colorHex: (ch ? ch.value : '') || '#111827'
+          };
+        });
+      }
+    }
+
+    function captureCatDraft() {
+      const slugEl = document.getElementById('cat-slug');
+      if (!slugEl) return;
+      state.admin.catDraft = {
+        slug: slugEl.value,
+        nameBn: (document.getElementById('cat-bn') && document.getElementById('cat-bn').value) || '',
+        nameEn: (document.getElementById('cat-en') && document.getElementById('cat-en').value) || '',
+        image: (document.getElementById('cat-img') && document.getElementById('cat-img').value) || DEFAULT_IMG
+      };
+    }
+
+    function captureBannerDraft() {
+      const tbnEl = document.getElementById('bn-tbn');
+      if (!tbnEl) return;
+      state.admin.bannerDraft = Object.assign({}, state.admin.bannerDraft || {}, {
+        titleBn: tbnEl.value,
+        titleEn: (document.getElementById('bn-ten') && document.getElementById('bn-ten').value) || '',
+        subtitleBn: (document.getElementById('bn-sbn') && document.getElementById('bn-sbn').value) || '',
+        subtitleEn: (document.getElementById('bn-sen') && document.getElementById('bn-sen').value) || '',
+        image: (document.getElementById('bn-img') && document.getElementById('bn-img').value) || DEFAULT_HERO
+      });
+    }
+
+    function captureBrandingDraft() {
+      const bEl = document.getElementById('st-brand');
+      if (!bEl) return;
+      state.admin.brandingDraft = {
+        brandName: bEl.value,
+        logoUrl: (document.getElementById('st-logo') && document.getElementById('st-logo').value) || DEFAULT_LOGO,
+        faviconUrl: (document.getElementById('st-fav') && document.getElementById('st-fav').value) || DEFAULT_LOGO,
+        primaryColor: (document.getElementById('st-prim') && document.getElementById('st-prim').value) || '#111827',
+        accentColor: (document.getElementById('st-acc') && document.getElementById('st-acc').value) || '#B91C1C',
+        announcementBn: (document.getElementById('st-annbn') && document.getElementById('st-annbn').value) || '',
+        announcementEn: (document.getElementById('st-annen') && document.getElementById('st-annen').value) || ''
+      };
+    }
+
+    function captureSocialPostDraft() {
+      const tEl = document.getElementById('soc-title-bn');
+      if (!tEl) return;
+      state.admin.socialDraft = Object.assign({}, state.admin.socialDraft || {}, {
+        titleBn: tEl.value,
+        titleEn: (document.getElementById('soc-title-en') && document.getElementById('soc-title-en').value) || '',
+        platform: (document.getElementById('soc-platform') && document.getElementById('soc-platform').value) || 'instagram',
+        link: (document.getElementById('soc-link') && document.getElementById('soc-link').value) || 'https://instagram.com',
+        image: (document.getElementById('soc-img') && document.getElementById('soc-img').value) || DEFAULT_HERO
+      });
+    }
+
     function renderAdminOrderFullPage(ord) {
       const l = state.lang;
       const d = state.admin.data;
@@ -1975,7 +2200,7 @@
           '<div class="card" style="padding:24px;">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;padding-bottom:16px;border-bottom:2px solid var(--primary);margin-bottom:18px;">' +
               '<div style="display:flex;align-items:center;gap:12px;">' +
-                '<img src="' + esc(safeUrl(s.logoUrl, 'https://imgur.com/ZV2ww0p.png')) + '" style="width:46px;height:46px;object-fit:contain;border:1px solid var(--border);border-radius:8px;padding:3px;">' +
+                '<img src="' + esc(safeUrl(s.logoUrl, DEFAULT_LOGO)) + '"' + imgAttrs(DEFAULT_LOGO) + 'style="width:46px;height:46px;object-fit:contain;border:1px solid var(--border);border-radius:8px;padding:3px;">' +
                 '<div><h2 class="font-display" style="font-size:20px;font-weight:800;">' + esc(s.brandName) + '</h2><div style="font-size:12px;color:var(--muted);">INVOICE &amp; DISPATCH SHEET</div></div>' +
               '</div>' +
               '<div style="text-align:right;">' +
@@ -2013,7 +2238,7 @@
               '<thead><tr><th>Product</th><th>Color / Size</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>' +
               '<tbody>' + (ord.items || []).map(it => (
                 '<tr>' +
-                  '<td><div style="display:flex;align-items:center;gap:10px;"><img src="' + esc(safeUrl(it.image, '/images/product_tech_jersey_1796726595985.jpg')) + '" style="width:42px;height:42px;border-radius:6px;object-fit:cover;"><span>' + esc(it.nameBn || it.nameEn) + '</span></div></td>' +
+                  '<td><div style="display:flex;align-items:center;gap:10px;"><img src="' + esc(safeUrl(it.image, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + 'style="width:42px;height:42px;border-radius:6px;object-fit:cover;"><span>' + esc(it.nameBn || it.nameEn) + '</span></div></td>' +
                   '<td>' + esc(it.colorName) + ' / ' + esc(it.size) + '</td>' +
                   '<td class="font-mono">' + it.qty + '</td>' +
                   '<td class="font-mono">' + formatBDT(it.unitPrice) + '</td>' +
@@ -2070,7 +2295,7 @@
           '<div class="table-wrap"><table><thead><tr><th>Product</th><th>SKU</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody>' +
             prods.map(p => (
               '<tr>' +
-                '<td><div style="display:flex;align-items:center;gap:8px;"><img src="' + esc(safeUrl(p.images && p.images[0] && p.images[0].url)) + '" style="width:38px;height:38px;border-radius:6px;object-fit:cover;"><div><strong>' + esc(l === 'bn' ? p.nameBn : p.nameEn) + '</strong><div style="font-size:11px;color:var(--muted);">' + esc(p.categorySlug) + '</div></div></div></td>' +
+                '<td><div style="display:flex;align-items:center;gap:8px;"><img src="' + esc(safeUrl(p.images && p.images[0] && p.images[0].url, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + 'style="width:38px;height:38px;border-radius:6px;object-fit:cover;"><div><strong>' + esc(l === 'bn' ? p.nameBn : p.nameEn) + '</strong><div style="font-size:11px;color:var(--muted);">' + esc(p.categorySlug) + '</div></div></div></td>' +
                 '<td class="font-mono">' + esc(p.sku) + '</td>' +
                 '<td class="font-mono">' + formatBDT(p.salePrice || p.regularPrice) + '</td>' +
                 '<td class="font-mono">' + p.stock + '</td>' +
@@ -2086,17 +2311,10 @@
       }
 
       if (tab === 'add_product') {
-        const ep = state.admin.editingProduct || {
-          id: '', nameBn: '', nameEn: '', descriptionBn: '', descriptionEn: '',
-          categorySlug: (d.categories[0] && d.categories[0].slug) || 'mens-athletic',
-          regularPrice: 1500, salePrice: 1200, wholesalePrice: 950, costPrice: 700,
-          stock: 25, sizes: ['M', 'L', 'XL'], colors: ['Black'],
-          images: [{ url: '/images/product_tech_jersey_1796726595985.jpg', colorName: 'Black', colorHex: '#111827' }],
-          youtubeUrl: '', sections: ['new_arrivals'], sku: 'SJ-' + Date.now().toString().slice(-4), active: true
-        };
+        const ep = ensureEditingProduct();
         const allSecs = ['mens', 'womens', 'new_arrivals', 'best_sellers', 'special', 'featured', 'trending', 'discount_deals', 'you_may_like'];
         return (
-          '<form id="adm-product-form" class="card" style="padding:20px;display:grid;gap:14px;max-width:820px;">' +
+          '<form id="adm-product-form" class="card" style="padding:20px;display:grid;gap:14px;max-width:860px;">' +
             '<h3 class="font-display" style="font-size:18px;font-weight:800;">' + (ep.id ? 'Edit Product: ' + esc(ep.id) : 'Add New Product') + '</h3>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
               '<div><label class="label">Name (Bangla)</label><input id="ep-nameBn" class="input" required value="' + esc(ep.nameBn) + '"></div>' +
@@ -2110,7 +2328,6 @@
               '<div><label class="label">Category</label><select id="ep-cat" class="select">' + (d.categories || []).map(c => '<option value="' + esc(c.slug) + '"' + (ep.categorySlug === c.slug ? ' selected' : '') + '>' + esc(c.nameEn) + '</option>').join('') + '</select></div>' +
               '<div><label class="label">Regular Price</label><input id="ep-reg" type="number" class="input" value="' + Number(ep.regularPrice || 0) + '"></div>' +
               '<div><label class="label">Sale Price</label><input id="ep-sale" type="number" class="input" value="' + Number(ep.salePrice || 0) + '"></div>' +
-              '<div><label class="label">Wholesale</label><input id="ep-ws" type="number" class="input" value="' + Number(ep.wholesalePrice || 0) + '"></div>' +
               '<div><label class="label">Cost Price</label><input id="ep-cost" type="number" class="input" value="' + Number(ep.costPrice || 0) + '"></div>' +
               '<div><label class="label">Stock</label><input id="ep-stock" type="number" class="input" value="' + Number(ep.stock || 0) + '"></div>' +
               '<div><label class="label">SKU</label><input id="ep-sku" class="input" value="' + esc(ep.sku) + '"></div>' +
@@ -2119,8 +2336,29 @@
               '<div><label class="label">Sizes (comma separated)</label><input id="ep-sizes" class="input" value="' + esc((ep.sizes || []).join(', ')) + '"></div>' +
               '<div><label class="label">YouTube Video URL</label><input id="ep-yt" class="input" placeholder="https://www.youtube.com/watch?v=..." value="' + esc(ep.youtubeUrl || '') + '"></div>' +
             '</div>' +
-            '<div><label class="label">Color Images (one per line: ImageURL | ColorName | #Hex)</label>' +
-              '<textarea id="ep-images" class="textarea font-mono" rows="3">' + esc((ep.images || []).map(im => im.url + ' | ' + im.colorName + ' | ' + (im.colorHex || '#111827')).join('\n')) + '</textarea>' +
+            '<div style="border:1px solid var(--border);border-radius:12px;padding:14px;background:#FAFAFA;display:grid;gap:10px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+                '<label class="label" style="margin:0;">Product Colors &amp; Photos (Upload or Paste URL)</label>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  '<label class="upload-btn-label">+ Upload Multi Photos<input type="file" accept="image/*" multiple id="adm-prod-bulk-files" style="display:none;"></label>' +
+                  '<button type="button" class="btn btn-outline btn-xs" data-action="adm-add-img">+ Add Color Row</button>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:grid;gap:8px;">' +
+                (ep.images || []).map(function (im, idx) {
+                  const preview = safeUrl(im && im.url, DEFAULT_IMG);
+                  return (
+                    '<div class="img-row-card adm-img-row" data-idx="' + idx + '">' +
+                      '<img class="img-thumb-box" src="' + esc(preview) + '" alt="Preview"' + imgAttrs(DEFAULT_IMG) + '>' +
+                      '<label class="upload-btn-label">Upload<input type="file" accept="image/*" class="adm-prod-file" data-idx="' + idx + '" style="display:none;"></label>' +
+                      '<input class="input adm-img-url" data-idx="' + idx + '" style="flex:2;min-width:180px;" placeholder="Image URL or /uploads/..." value="' + esc((im && im.url) || '') + '">' +
+                      '<input class="input adm-img-cname" data-idx="' + idx + '" style="flex:1;min-width:110px;" placeholder="Color Name" value="' + esc((im && im.colorName) || 'Standard') + '">' +
+                      '<input type="color" class="input adm-img-chex" data-idx="' + idx + '" style="width:46px;padding:3px;height:38px;" value="' + esc((im && im.colorHex) || '#111827') + '">' +
+                      ((ep.images || []).length > 1 ? '<button type="button" class="btn btn-danger btn-xs" data-action="adm-rem-img" data-idx="' + idx + '">Del</button>' : '') +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>' +
             '</div>' +
             '<div><label class="label">Homepage Sections</label><div style="display:flex;flex-wrap:wrap;gap:10px;">' +
               allSecs.map(sec => '<label style="font-size:13px;display:flex;align-items:center;gap:4px;"><input type="checkbox" class="ep-sec-cb" value="' + sec + '"' + ((ep.sections || []).includes(sec) ? ' checked' : '') + '> ' + sec + '</label>').join('') +
@@ -2131,17 +2369,31 @@
       }
 
       if (tab === 'categories') {
+        const cd = state.admin.catDraft || { slug: '', nameBn: '', nameEn: '', image: DEFAULT_IMG };
         return (
-          '<form id="adm-cat-form" class="card" style="padding:16px;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">' +
-            '<input id="cat-slug" class="input" style="max-width:150px;" placeholder="slug" required>' +
-            '<input id="cat-bn" class="input" style="max-width:170px;" placeholder="Name BN" required>' +
-            '<input id="cat-en" class="input" style="max-width:170px;" placeholder="Name EN" required>' +
-            '<input id="cat-img" class="input" style="flex:1;min-width:180px;" placeholder="Image URL">' +
-            '<button type="submit" class="btn btn-primary btn-sm">Save Category</button>' +
-            '<button type="button" class="btn btn-outline btn-sm" data-action="admin-seed-cats">Seed Defaults</button>' +
+          '<form id="adm-cat-form" class="card" style="padding:16px;display:grid;gap:10px;margin-bottom:16px;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+              '<img class="img-thumb-box" src="' + esc(safeUrl(cd.image, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + '>' +
+              '<label class="upload-btn-label">Upload Photo<input type="file" accept="image/*" id="adm-cat-file" style="display:none;"></label>' +
+              '<input id="cat-slug" class="input" style="max-width:150px;" placeholder="slug" required value="' + esc(cd.slug || '') + '">' +
+              '<input id="cat-bn" class="input" style="max-width:170px;" placeholder="Name BN" required value="' + esc(cd.nameBn || '') + '">' +
+              '<input id="cat-en" class="input" style="max-width:170px;" placeholder="Name EN" required value="' + esc(cd.nameEn || '') + '">' +
+              '<input id="cat-img" class="input" style="flex:1;min-width:180px;" placeholder="Image URL" value="' + esc(cd.image || '') + '">' +
+              '<button type="submit" class="btn btn-primary btn-sm">Save Category</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" data-action="admin-seed-cats">Seed Defaults</button>' +
+            '</div>' +
           '</form>' +
-          '<div class="table-wrap"><table><thead><tr><th>Slug</th><th>BN</th><th>EN</th><th></th></tr></thead><tbody>' +
-            (d.categories || []).map(c => '<tr><td class="font-mono">' + esc(c.slug) + '</td><td>' + esc(c.nameBn) + '</td><td>' + esc(c.nameEn) + '</td><td><button type="button" class="btn btn-danger btn-xs" data-action="admin-del-cat" data-slug="' + esc(c.slug) + '">Del</button></td></tr>').join('') +
+          '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Slug</th><th>BN</th><th>EN</th><th></th></tr></thead><tbody>' +
+            (d.categories || []).map(c => (
+              '<tr>' +
+                '<td><img src="' + esc(safeUrl(c.image, DEFAULT_IMG)) + '"' + imgAttrs(DEFAULT_IMG) + 'style="width:42px;height:42px;border-radius:6px;object-fit:cover;"></td>' +
+                '<td class="font-mono">' + esc(c.slug) + '</td><td>' + esc(c.nameBn) + '</td><td>' + esc(c.nameEn) + '</td>' +
+                '<td style="white-space:nowrap;">' +
+                  '<button type="button" class="btn btn-outline btn-xs" data-action="admin-edit-cat" data-slug="' + esc(c.slug) + '">Edit</button> ' +
+                  '<button type="button" class="btn btn-danger btn-xs" data-action="admin-del-cat" data-slug="' + esc(c.slug) + '">Del</button>' +
+                '</td>' +
+              '</tr>'
+            )).join('') +
           '</tbody></table></div>'
         );
       }
@@ -2233,30 +2485,49 @@
       }
 
       if (tab === 'banners') {
+        const bd = state.admin.bannerDraft || { titleBn: '', titleEn: '', subtitleBn: '', subtitleEn: '', image: DEFAULT_HERO };
         return (
           '<form id="adm-banner-form" class="card" style="padding:16px;display:grid;gap:10px;margin-bottom:16px;">' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="bn-tbn" class="input" placeholder="Title BN" required><input id="bn-ten" class="input" placeholder="Title EN" required></div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="bn-sbn" class="input" placeholder="Subtitle BN"><input id="bn-sen" class="input" placeholder="Subtitle EN"></div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="bn-img" class="input" style="flex:1;" placeholder="Image URL" value="/images/hero_athletic_editorial_1796726595281.jpg"><button type="submit" class="btn btn-primary btn-sm">Add Banner</button></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="bn-tbn" class="input" placeholder="Title BN" required value="' + esc(bd.titleBn || '') + '"><input id="bn-ten" class="input" placeholder="Title EN" required value="' + esc(bd.titleEn || '') + '"></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="bn-sbn" class="input" placeholder="Subtitle BN" value="' + esc(bd.subtitleBn || '') + '"><input id="bn-sen" class="input" placeholder="Subtitle EN" value="' + esc(bd.subtitleEn || '') + '"></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+              '<img class="img-thumb-box" style="width:92px;height:48px;" src="' + esc(safeUrl(bd.image, DEFAULT_HERO)) + '"' + imgAttrs(DEFAULT_HERO) + '>' +
+              '<label class="upload-btn-label">Upload Banner<input type="file" accept="image/*" id="adm-banner-file" style="display:none;"></label>' +
+              '<input id="bn-img" class="input" style="flex:1;min-width:180px;" placeholder="Image URL" value="' + esc(bd.image || DEFAULT_HERO) + '">' +
+              '<button type="submit" class="btn btn-primary btn-sm">Add Banner</button>' +
+            '</div>' +
           '</form>' +
           '<div class="table-wrap"><table><thead><tr><th>Title</th><th>Image</th><th></th></tr></thead><tbody>' +
-            (d.banners || []).map(b => '<tr><td>' + esc(b.titleEn) + '</td><td><img src="' + esc(safeUrl(b.image)) + '" style="height:40px;border-radius:6px;"></td><td><button type="button" class="btn btn-danger btn-xs" data-action="admin-del-banner" data-id="' + esc(b.id) + '">Del</button></td></tr>').join('') +
+            (d.banners || []).map(b => '<tr><td>' + esc(b.titleEn) + '</td><td><img src="' + esc(safeUrl(b.image, DEFAULT_HERO)) + '"' + imgAttrs(DEFAULT_HERO) + 'style="height:44px;width:84px;object-fit:cover;border-radius:6px;"></td><td><button type="button" class="btn btn-danger btn-xs" data-action="admin-del-banner" data-id="' + esc(b.id) + '">Del</button></td></tr>').join('') +
           '</tbody></table></div>'
         );
       }
 
       if (tab === 'branding') {
+        const br = state.admin.brandingDraft || s;
         return (
-          '<form id="adm-branding-form" class="card" style="padding:20px;display:grid;gap:12px;max-width:680px;">' +
-            '<div><label class="label">Brand Name</label><input id="st-brand" class="input" value="' + esc(s.brandName) + '"></div>' +
-            '<div><label class="label">Logo URL</label><input id="st-logo" class="input" value="' + esc(s.logoUrl) + '"></div>' +
-            '<div><label class="label">Favicon URL</label><input id="st-fav" class="input" value="' + esc(s.faviconUrl) + '"></div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
-              '<div><label class="label">Primary Color</label><input id="st-prim" type="color" class="input" style="height:42px;" value="' + esc(s.primaryColor || '#111827') + '"></div>' +
-              '<div><label class="label">Accent Color</label><input id="st-acc" type="color" class="input" style="height:42px;" value="' + esc(s.accentColor || '#B91C1C') + '"></div>' +
+          '<form id="adm-branding-form" class="card" style="padding:20px;display:grid;gap:12px;max-width:720px;">' +
+            '<div><label class="label">Brand Name</label><input id="st-brand" class="input" value="' + esc(br.brandName || s.brandName) + '"></div>' +
+            '<div><label class="label">Logo Image (Upload or URL)</label>' +
+              '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                '<img class="img-thumb-box" src="' + esc(safeUrl(br.logoUrl, DEFAULT_LOGO)) + '"' + imgAttrs(DEFAULT_LOGO) + 'style="object-fit:contain;background:#fff;">' +
+                '<label class="upload-btn-label">Upload Logo<input type="file" accept="image/*" id="adm-logo-file" style="display:none;"></label>' +
+                '<input id="st-logo" class="input" style="flex:1;min-width:200px;" value="' + esc(br.logoUrl || s.logoUrl) + '">' +
+              '</div>' +
             '</div>' +
-            '<div><label class="label">Announcement (Bangla)</label><input id="st-annbn" class="input" value="' + esc(s.announcementBn) + '"></div>' +
-            '<div><label class="label">Announcement (English)</label><input id="st-annen" class="input" value="' + esc(s.announcementEn) + '"></div>' +
+            '<div><label class="label">Favicon Image (Upload or URL)</label>' +
+              '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                '<img class="img-thumb-box" src="' + esc(safeUrl(br.faviconUrl, DEFAULT_LOGO)) + '"' + imgAttrs(DEFAULT_LOGO) + 'style="width:36px;height:36px;object-fit:contain;background:#fff;">' +
+                '<label class="upload-btn-label">Upload Favicon<input type="file" accept="image/*" id="adm-fav-file" style="display:none;"></label>' +
+                '<input id="st-fav" class="input" style="flex:1;min-width:200px;" value="' + esc(br.faviconUrl || s.faviconUrl) + '">' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+              '<div><label class="label">Primary Color</label><input id="st-prim" type="color" class="input" style="height:42px;" value="' + esc(br.primaryColor || '#111827') + '"></div>' +
+              '<div><label class="label">Accent Color</label><input id="st-acc" type="color" class="input" style="height:42px;" value="' + esc(br.accentColor || '#B91C1C') + '"></div>' +
+            '</div>' +
+            '<div><label class="label">Announcement (Bangla)</label><input id="st-annbn" class="input" value="' + esc(br.announcementBn != null ? br.announcementBn : s.announcementBn) + '"></div>' +
+            '<div><label class="label">Announcement (English)</label><input id="st-annen" class="input" value="' + esc(br.announcementEn != null ? br.announcementEn : s.announcementEn) + '"></div>' +
             '<div><button type="submit" class="btn btn-primary">Save Branding</button></div>' +
           '</form>'
         );
@@ -2313,15 +2584,46 @@
 
       if (tab === 'social') {
         const sc = s.socialConfig || {};
+        const sd = state.admin.socialDraft || { titleBn: '', titleEn: '', platform: 'instagram', link: 'https://instagram.com', image: DEFAULT_HERO };
         return (
-          '<form id="adm-social-form" class="card" style="padding:20px;display:grid;gap:12px;max-width:680px;">' +
-            '<div><label class="label">WhatsApp Number (8801XXXXXXXXX)</label><input id="sc-wa" class="input" value="' + esc(sc.whatsapp || '') + '"></div>' +
-            '<div><label class="label">Facebook URL</label><input id="sc-fb" class="input" value="' + esc(sc.facebook || '') + '"></div>' +
-            '<div><label class="label">Instagram URL</label><input id="sc-ig" class="input" value="' + esc(sc.instagram || '') + '"></div>' +
-            '<div><label class="label">TikTok URL</label><input id="sc-tt" class="input" value="' + esc(sc.tiktok || '') + '"></div>' +
-            '<div><label class="label">YouTube URL</label><input id="sc-yt" class="input" value="' + esc(sc.youtube || '') + '"></div>' +
-            '<div><button type="submit" class="btn btn-primary">Save Social Links</button></div>' +
-          '</form>'
+          '<div style="display:grid;gap:16px;max-width:760px;">' +
+            '<form id="adm-social-form" class="card" style="padding:20px;display:grid;gap:12px;">' +
+              '<h3 class="font-display" style="font-size:17px;font-weight:800;">Social Links &amp; WhatsApp</h3>' +
+              '<div><label class="label">WhatsApp Number (8801XXXXXXXXX)</label><input id="sc-wa" class="input" value="' + esc(sc.whatsapp || '') + '"></div>' +
+              '<div><label class="label">Facebook URL</label><input id="sc-fb" class="input" value="' + esc(sc.facebook || '') + '"></div>' +
+              '<div><label class="label">Instagram URL</label><input id="sc-ig" class="input" value="' + esc(sc.instagram || '') + '"></div>' +
+              '<div><label class="label">TikTok URL</label><input id="sc-tt" class="input" value="' + esc(sc.tiktok || '') + '"></div>' +
+              '<div><label class="label">YouTube URL</label><input id="sc-yt" class="input" value="' + esc(sc.youtube || '') + '"></div>' +
+              '<div><button type="submit" class="btn btn-primary">Save Social Links</button></div>' +
+            '</form>' +
+            '<form id="adm-soc-post-form" class="card" style="padding:20px;display:grid;gap:12px;">' +
+              '<h3 class="font-display" style="font-size:17px;font-weight:800;">Add Social Feed Post</h3>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<input id="soc-title-bn" class="input" placeholder="Title (Bangla)" required value="' + esc(sd.titleBn || '') + '">' +
+                '<input id="soc-title-en" class="input" placeholder="Title (English)" required value="' + esc(sd.titleEn || '') + '">' +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:150px 1fr;gap:8px;">' +
+                '<select id="soc-platform" class="select"><option value="instagram"' + (sd.platform === 'instagram' ? ' selected' : '') + '>Instagram</option><option value="facebook"' + (sd.platform === 'facebook' ? ' selected' : '') + '>Facebook</option><option value="tiktok"' + (sd.platform === 'tiktok' ? ' selected' : '') + '>TikTok</option><option value="youtube"' + (sd.platform === 'youtube' ? ' selected' : '') + '>YouTube</option></select>' +
+                '<input id="soc-link" class="input" placeholder="Post URL" value="' + esc(sd.link || 'https://instagram.com') + '">' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                '<img class="img-thumb-box" src="' + esc(safeUrl(sd.image, DEFAULT_HERO)) + '"' + imgAttrs(DEFAULT_HERO) + '>' +
+                '<label class="upload-btn-label">Upload Photo<input type="file" accept="image/*" id="adm-soc-file" style="display:none;"></label>' +
+                '<input id="soc-img" class="input" style="flex:1;min-width:180px;" placeholder="Image URL" value="' + esc(sd.image || DEFAULT_HERO) + '">' +
+                '<button type="submit" class="btn btn-primary btn-sm">Add Post</button>' +
+              '</div>' +
+            '</form>' +
+            '<div class="table-wrap"><table><thead><tr><th>Photo</th><th>Platform</th><th>Title</th><th></th></tr></thead><tbody>' +
+              ((s.socialPosts || []).map(sp => (
+                '<tr>' +
+                  '<td><img src="' + esc(safeUrl(sp.image, DEFAULT_HERO)) + '"' + imgAttrs(DEFAULT_HERO) + 'style="width:48px;height:48px;border-radius:6px;object-fit:cover;"></td>' +
+                  '<td style="text-transform:uppercase;">' + esc(sp.platform) + '</td>' +
+                  '<td>' + esc(l === 'bn' ? sp.titleBn : sp.titleEn) + '</td>' +
+                  '<td><button type="button" class="btn btn-danger btn-xs" data-action="adm-soc-del" data-id="' + esc(sp.id) + '">Del</button></td>' +
+                '</tr>'
+              )).join('') || '<tr><td colspan="4">No social posts yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>'
         );
       }
 
@@ -2387,7 +2689,7 @@
           '<div class="container" style="max-width:440px;padding-top:48px;">' +
             '<div class="card" style="padding:28px;">' +
               '<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">' +
-                '<img src="' + esc(safeUrl(s.logoUrl, 'https://imgur.com/ZV2ww0p.png')) + '" style="width:38px;height:38px;object-fit:contain;">' +
+                '<img src="' + esc(safeUrl(s.logoUrl, DEFAULT_LOGO)) + '"' + imgAttrs(DEFAULT_LOGO) + 'style="width:38px;height:38px;object-fit:contain;">' +
                 '<div><h1 class="font-display" style="font-size:20px;font-weight:800;">SJ Sports Admin</h1><div style="font-size:12px;color:var(--muted);">' + (state.admin.requiresSetup ? 'Set Initial Admin Passcode' : 'Sign in to manage store') + '</div></div>' +
               '</div>' +
               (state.admin.loginError ? '<div class="badge badge-red" style="padding:8px 10px;width:100%;margin-bottom:12px;">' + esc(state.admin.loginError) + '</div>' : '') +
@@ -2413,7 +2715,7 @@
           '<header class="admin-topbar no-print">' +
             '<div style="display:flex;align-items:center;gap:10px;">' +
               '<button type="button" class="icon-btn" data-action="toggle-admin-drawer" title="Menu" style="border:1px solid var(--border);">' + svgIcon('menu', 20) + '</button>' +
-              '<img src="' + esc(safeUrl(s.logoUrl, 'https://imgur.com/ZV2ww0p.png')) + '" style="width:30px;height:30px;object-fit:contain;border-radius:6px;">' +
+              '<img src="' + esc(safeUrl(s.logoUrl, DEFAULT_LOGO)) + '"' + imgAttrs(DEFAULT_LOGO) + 'style="width:30px;height:30px;object-fit:contain;border-radius:6px;">' +
               '<div><strong class="font-display" style="font-size:15px;">SJ Sports Admin</strong><div style="font-size:11.5px;color:var(--muted);">' + esc(l === 'bn' ? activeTabObj.bn : activeTabObj.en) + '</div></div>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
@@ -2547,7 +2849,10 @@
       else if (act === 'quick-add') { quickAddProduct(btn.getAttribute('data-id')); }
       else if (act === 'toggle-wish') { toggleWishlist(btn.getAttribute('data-id')); }
       else if (act === 'toggle-compare') { toggleCompare(btn.getAttribute('data-id')); }
-      else if (act === 'banner-prev') { state.bannerIdx = (state.bannerIdx - 1 + 10) % 10; render(); }
+      else if (act === 'banner-prev') {
+        const n = Math.max(1, (state.catalog.banners || []).filter(b => b.active).length);
+        state.bannerIdx = (state.bannerIdx - 1 + n) % n; render();
+      }
       else if (act === 'banner-next') { state.bannerIdx += 1; render(); }
       else if (act === 'banner-dot') { state.bannerIdx = Number(btn.getAttribute('data-idx') || 0); render(); }
       else if (act === 'reset-filters') { state.searchQuery = ''; state.selectedCategory = 'all'; state.selectedSection = 'all'; state.sortBy = 'newest'; render(); }
@@ -2683,7 +2988,13 @@
       else if (act === 'admin-lock') { state.admin.token = ''; state.admin.googleMode = false; state.admin.data = null; render(); }
       else if (act === 'toggle-admin-drawer') { state.admin.sidebarOpen = !state.admin.sidebarOpen; render(); }
       else if (act === 'close-admin-drawer') { state.admin.sidebarOpen = false; render(); }
-      else if (act === 'admin-tab') { state.admin.tab = btn.getAttribute('data-tab'); state.admin.sidebarOpen = false; state.admin.openOrderId = null; render(); }
+      else if (act === 'admin-tab') {
+        state.admin.tab = btn.getAttribute('data-tab');
+        if (state.admin.tab === 'add_product' && !state.admin.editingProduct) state.admin.editingProduct = makeEmptyEditingProduct();
+        if (state.admin.tab === 'branding') state.admin.brandingDraft = null;
+        if (state.admin.tab === 'social') state.admin.socialDraft = null;
+        state.admin.sidebarOpen = false; state.admin.openOrderId = null; render();
+      }
       else if (act === 'admin-google-login') {
         const u = await googleSignIn();
         if (!u) return;
@@ -2703,10 +3014,23 @@
           }
         }
       }
-      else if (act === 'admin-new-product') { state.admin.editingProduct = null; state.admin.tab = 'add_product'; render(); }
+      else if (act === 'admin-new-product') { state.admin.editingProduct = makeEmptyEditingProduct(); state.admin.tab = 'add_product'; render(); }
       else if (act === 'admin-edit-prod') {
         state.admin.editingProduct = clone(state.admin.data.products.find(x => x.id === btn.getAttribute('data-id')));
         state.admin.tab = 'add_product'; render();
+      }
+      else if (act === 'adm-add-img') {
+        captureProductFormDraft();
+        const ep = ensureEditingProduct();
+        ep.images.push({ url: DEFAULT_IMG, colorName: 'Color ' + (ep.images.length + 1), colorHex: '#111827' });
+        render();
+      }
+      else if (act === 'adm-rem-img') {
+        captureProductFormDraft();
+        const ep = ensureEditingProduct();
+        const rIdx = Number(btn.getAttribute('data-idx') || 0);
+        if (ep.images.length > 1) ep.images.splice(rIdx, 1);
+        render();
       }
       else if (act === 'admin-dup-prod') {
         await adminApi('/api/admin/products/' + encodeURIComponent(btn.getAttribute('data-id')) + '/duplicate', { method: 'POST' });
@@ -2720,9 +3044,20 @@
         await adminApi('/api/admin/categories/seed', { method: 'POST' });
         await loadAdminDashboard(); await fetchServerCatalog(); toast('Seeded');
       }
+      else if (act === 'admin-edit-cat') {
+        const c = (state.admin.data.categories || []).find(x => x.slug === btn.getAttribute('data-slug'));
+        if (c) { state.admin.catDraft = clone(c); render(); }
+      }
       else if (act === 'admin-del-cat') {
         await adminApi('/api/admin/categories/' + encodeURIComponent(btn.getAttribute('data-slug')), { method: 'DELETE' });
         await loadAdminDashboard(); await fetchServerCatalog(); toast('Deleted');
+      }
+      else if (act === 'adm-soc-del') {
+        const sid = btn.getAttribute('data-id');
+        const curPosts = clone((state.admin.data && state.admin.data.settings && state.admin.data.settings.socialPosts) || []);
+        const nextPosts = curPosts.filter(x => x.id !== sid);
+        await adminApi('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ socialPosts: nextPosts }) });
+        await loadAdminDashboard(); await fetchServerCatalog(); toast('Post removed');
       }
       else if (act === 'admin-open-order') { state.admin.openOrderId = btn.getAttribute('data-oid'); render(); window.scrollTo(0, 0); }
       else if (act === 'admin-close-order') { state.admin.openOrderId = null; render(); }
@@ -2803,6 +3138,93 @@
         const oid = e.target.getAttribute('data-oid');
         await adminApi('/api/admin/orders/' + encodeURIComponent(oid), { method: 'PUT', body: JSON.stringify({ status: e.target.value }) });
         await loadAdminDashboard(); toast('Status updated');
+      }
+      else if (e.target.classList.contains('adm-img-url') || e.target.classList.contains('adm-img-cname') || e.target.classList.contains('adm-img-chex')) {
+        captureProductFormDraft();
+        if (e.target.classList.contains('adm-img-url')) render();
+      }
+      else if (id === 'cat-img' || id === 'bn-img' || id === 'st-logo' || id === 'st-fav' || id === 'soc-img') {
+        if (id === 'cat-img') captureCatDraft();
+        else if (id === 'bn-img') captureBannerDraft();
+        else if (id === 'st-logo' || id === 'st-fav') captureBrandingDraft();
+        else if (id === 'soc-img') captureSocialPostDraft();
+        render();
+      }
+      else if (e.target.classList.contains('adm-prod-file')) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const idx = Number(e.target.getAttribute('data-idx') || 0);
+        captureProductFormDraft();
+        toast(state.lang === 'bn' ? 'ছবি আপলোড হচ্ছে...' : 'Uploading photo...');
+        try {
+          const url = await uploadImageFile(file);
+          const ep = ensureEditingProduct();
+          if (ep.images[idx]) ep.images[idx].url = url;
+          else ep.images.push({ url: url, colorName: 'Standard', colorHex: '#111827' });
+          toast(state.lang === 'bn' ? 'ছবি আপলোড সম্পন্ন' : 'Photo uploaded!');
+          render();
+        } catch (err) { toast(err.message || 'Upload failed'); }
+      }
+      else if (id === 'adm-prod-bulk-files') {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        captureProductFormDraft();
+        toast(state.lang === 'bn' ? 'ছবিসমূহ আপলোড হচ্ছে...' : 'Uploading photos...');
+        try {
+          const ep = ensureEditingProduct();
+          for (let fi = 0; fi < files.length; fi++) {
+            const url = await uploadImageFile(files[fi]);
+            ep.images.push({ url: url, colorName: 'Color ' + (ep.images.length + 1), colorHex: '#111827' });
+          }
+          toast(state.lang === 'bn' ? 'সব ছবি আপলোড হয়েছে' : 'Photos uploaded!');
+          render();
+        } catch (err) { toast(err.message || 'Upload failed'); }
+      }
+      else if (id === 'adm-cat-file') {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        captureCatDraft();
+        toast(state.lang === 'bn' ? 'ছবি আপলোড হচ্ছে...' : 'Uploading photo...');
+        try {
+          state.admin.catDraft.image = await uploadImageFile(file);
+          toast(state.lang === 'bn' ? 'ছবি আপলোড সম্পন্ন' : 'Photo uploaded!');
+          render();
+        } catch (err) { toast(err.message || 'Upload failed'); }
+      }
+      else if (id === 'adm-banner-file') {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        captureBannerDraft();
+        toast(state.lang === 'bn' ? 'ব্যানার আপলোড হচ্ছে...' : 'Uploading banner...');
+        try {
+          state.admin.bannerDraft.image = await uploadImageFile(file);
+          toast(state.lang === 'bn' ? 'ব্যানার আপলোড সম্পন্ন' : 'Banner uploaded!');
+          render();
+        } catch (err) { toast(err.message || 'Upload failed'); }
+      }
+      else if (id === 'adm-logo-file' || id === 'adm-fav-file') {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        captureBrandingDraft();
+        toast(state.lang === 'bn' ? 'ছবি আপলোড হচ্ছে...' : 'Uploading photo...');
+        try {
+          const url = await uploadImageFile(file);
+          if (id === 'adm-logo-file') state.admin.brandingDraft.logoUrl = url;
+          else state.admin.brandingDraft.faviconUrl = url;
+          toast(state.lang === 'bn' ? 'ছবি আপলোড সম্পন্ন' : 'Photo uploaded!');
+          render();
+        } catch (err) { toast(err.message || 'Upload failed'); }
+      }
+      else if (id === 'adm-soc-file') {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        captureSocialPostDraft();
+        toast(state.lang === 'bn' ? 'ছবি আপলোড হচ্ছে...' : 'Uploading photo...');
+        try {
+          state.admin.socialDraft.image = await uploadImageFile(file);
+          toast(state.lang === 'bn' ? 'ছবি আপলোড সম্পন্ন' : 'Photo uploaded!');
+          render();
+        } catch (err) { toast(err.message || 'Upload failed'); }
       }
     });
 
@@ -2933,13 +3355,16 @@
         }
       }
       else if (fid === 'adm-product-form') {
-        const imgsRaw = document.getElementById('ep-images').value.split('\n').map(x => x.trim()).filter(Boolean).map(line => {
-          const pts = line.split('|').map(s => s.trim());
-          return { url: pts[0], colorName: pts[1] || 'Standard', colorHex: pts[2] || '#111827' };
-        });
+        captureProductFormDraft();
+        const ep = ensureEditingProduct();
+        const imgsRaw = (ep.images || []).filter(i => i && i.url).map(i => ({
+          url: safeUrl(i.url, DEFAULT_IMG),
+          colorName: i.colorName || 'Standard',
+          colorHex: i.colorHex || '#111827'
+        }));
         const secs = Array.from(document.querySelectorAll('.ep-sec-cb:checked')).map(cb => cb.value);
         const body = {
-          id: (state.admin.editingProduct && state.admin.editingProduct.id) || undefined,
+          id: ep.id || undefined,
           nameBn: document.getElementById('ep-nameBn').value.trim(),
           nameEn: document.getElementById('ep-nameEn').value.trim(),
           descriptionBn: document.getElementById('ep-descBn').value.trim(),
@@ -2947,7 +3372,7 @@
           categorySlug: document.getElementById('ep-cat').value,
           regularPrice: Number(document.getElementById('ep-reg').value || 0),
           salePrice: Number(document.getElementById('ep-sale').value || 0),
-          wholesalePrice: Number(document.getElementById('ep-ws').value || 0),
+          wholesalePrice: 0,
           costPrice: Number(document.getElementById('ep-cost').value || 0),
           stock: Number(document.getElementById('ep-stock').value || 0),
           sizes: document.getElementById('ep-sizes').value.split(',').map(s => s.trim()).filter(Boolean),
@@ -2964,6 +3389,7 @@
         } catch (err) {
           toast(err.message);
         }
+        state.admin.editingProduct = null;
         state.admin.tab = 'products';
         await loadAdminDashboard(); await fetchServerCatalog(); toast('Product saved');
       }
@@ -2972,11 +3398,13 @@
           slug: document.getElementById('cat-slug').value.trim(),
           nameBn: document.getElementById('cat-bn').value.trim(),
           nameEn: document.getElementById('cat-en').value.trim(),
-          image: document.getElementById('cat-img').value.trim(),
+          image: safeUrl(document.getElementById('cat-img').value.trim(), DEFAULT_IMG),
           active: true
         };
-        await adminApi('/api/admin/categories', { method: 'POST', body: JSON.stringify(body) });
-        await loadAdminDashboard(); await fetchServerCatalog(); toast('Category saved'); e.target.reset();
+        const res = await adminApi('/api/admin/categories', { method: 'POST', body: JSON.stringify(body) });
+        if (res && res.category) await syncCatalogEntityToFirestore('categories', res.category.slug, res.category);
+        state.admin.catDraft = { slug: '', nameBn: '', nameEn: '', image: DEFAULT_IMG };
+        await loadAdminDashboard(); await fetchServerCatalog(); toast('Category saved');
       }
       else if (fid === 'adm-coupon-form') {
         const body = {
@@ -2995,23 +3423,27 @@
           titleEn: document.getElementById('bn-ten').value.trim(),
           subtitleBn: document.getElementById('bn-sbn').value.trim(),
           subtitleEn: document.getElementById('bn-sen').value.trim(),
-          image: document.getElementById('bn-img').value.trim(),
+          image: safeUrl(document.getElementById('bn-img').value.trim(), DEFAULT_HERO),
           active: true
         };
-        await adminApi('/api/admin/banners', { method: 'POST', body: JSON.stringify(body) });
-        await loadAdminDashboard(); await fetchServerCatalog(); toast('Banner saved'); e.target.reset();
+        const res = await adminApi('/api/admin/banners', { method: 'POST', body: JSON.stringify(body) });
+        if (res && res.banner) await syncCatalogEntityToFirestore('banners', res.banner.id, res.banner);
+        state.admin.bannerDraft = { id: '', titleBn: '', titleEn: '', subtitleBn: '', subtitleEn: '', image: DEFAULT_HERO };
+        await loadAdminDashboard(); await fetchServerCatalog(); toast('Banner saved');
       }
       else if (fid === 'adm-branding-form') {
         const body = {
           brandName: document.getElementById('st-brand').value.trim(),
-          logoUrl: document.getElementById('st-logo').value.trim(),
-          faviconUrl: document.getElementById('st-fav').value.trim(),
+          logoUrl: safeUrl(document.getElementById('st-logo').value.trim(), DEFAULT_LOGO),
+          faviconUrl: safeUrl(document.getElementById('st-fav').value.trim(), DEFAULT_LOGO),
           primaryColor: document.getElementById('st-prim').value,
           accentColor: document.getElementById('st-acc').value,
           announcementBn: document.getElementById('st-annbn').value.trim(),
           announcementEn: document.getElementById('st-annen').value.trim()
         };
-        await adminApi('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) });
+        const res = await adminApi('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) });
+        if (res && res.settings) await syncCatalogEntityToFirestore('site_settings', 'main', res.settings);
+        state.admin.brandingDraft = null;
         await loadAdminDashboard(); await fetchServerCatalog(); toast('Branding saved');
       }
       else if (fid === 'adm-settings-form') {
@@ -3070,6 +3502,21 @@
           })
         });
         await loadAdminDashboard(); await fetchServerCatalog(); toast('Social links saved');
+      }
+      else if (fid === 'adm-soc-post-form') {
+        const curPosts = clone((state.admin.data && state.admin.data.settings && state.admin.data.settings.socialPosts) || []);
+        curPosts.unshift({
+          id: 'soc-' + Date.now().toString(36),
+          platform: document.getElementById('soc-platform').value,
+          titleBn: document.getElementById('soc-title-bn').value.trim(),
+          titleEn: document.getElementById('soc-title-en').value.trim(),
+          link: document.getElementById('soc-link').value.trim() || 'https://instagram.com',
+          image: safeUrl(document.getElementById('soc-img').value.trim(), DEFAULT_HERO)
+        });
+        const res = await adminApi('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ socialPosts: curPosts }) });
+        if (res && res.settings) await syncCatalogEntityToFirestore('site_settings', 'main', res.settings);
+        state.admin.socialDraft = null;
+        await loadAdminDashboard(); await fetchServerCatalog(); toast('Social post added');
       }
       else if (fid === 'adm-bc-form') {
         await adminApi('/api/admin/newsletter/broadcast', { method: 'POST', body: JSON.stringify({ subject: document.getElementById('bc-sub').value.trim(), body: document.getElementById('bc-body').value.trim() }) });
