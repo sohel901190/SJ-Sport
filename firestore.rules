@@ -103,7 +103,7 @@ service cloud.firestore {
         && isValidId(data.slug)
         && isValidString(data.nameBn, 1, 120)
         && isValidString(data.nameEn, 1, 120)
-        && (!('image' in data) || isValidString(data.image, 0, 1000))
+        && (!('image' in data) || isValidString(data.image, 0, 250000))
         && isValidNonNegNumber(data.order)
         && data.active is bool
         && data.updatedAt is timestamp;
@@ -120,7 +120,7 @@ service cloud.firestore {
         && (!('ctaBn' in data) || isValidString(data.ctaBn, 0, 80))
         && (!('ctaEn' in data) || isValidString(data.ctaEn, 0, 80))
         && (!('ctaLink' in data) || isValidString(data.ctaLink, 0, 200))
-        && isValidString(data.image, 1, 1000)
+        && isValidString(data.image, 1, 250000)
         && isValidNonNegNumber(data.order)
         && data.active is bool
         && data.updatedAt is timestamp;
@@ -132,12 +132,13 @@ service cloud.firestore {
           'id', 'brandName', 'logoUrl', 'faviconUrl', 'primaryColor', 'accentColor',
           'defaultLang', 'announcementBn', 'announcementEn', 'minOrderAmount',
           'freeDeliveryThreshold', 'dhakaDeliveryCharge', 'outsideDhakaCharge',
+          'districtCharges', 'lowStockThreshold', 'autoDispatchSteadfast', 'cloudflareWorkerUrl',
           'sections', 'paymentConfig', 'socialConfig', 'socialPosts', 'updatedAt'
         ])
         && isValidId(data.id)
         && isValidString(data.brandName, 1, 100)
-        && (!('logoUrl' in data) || isValidString(data.logoUrl, 0, 1000))
-        && (!('faviconUrl' in data) || isValidString(data.faviconUrl, 0, 1000))
+        && (!('logoUrl' in data) || isValidString(data.logoUrl, 0, 250000))
+        && (!('faviconUrl' in data) || isValidString(data.faviconUrl, 0, 250000))
         && (!('primaryColor' in data) || isValidString(data.primaryColor, 0, 32))
         && (!('accentColor' in data) || isValidString(data.accentColor, 0, 32))
         && (!('defaultLang' in data) || data.defaultLang in ['bn', 'en'])
@@ -147,6 +148,10 @@ service cloud.firestore {
         && (!('freeDeliveryThreshold' in data) || isValidNonNegNumber(data.freeDeliveryThreshold))
         && (!('dhakaDeliveryCharge' in data) || isValidNonNegNumber(data.dhakaDeliveryCharge))
         && (!('outsideDhakaCharge' in data) || isValidNonNegNumber(data.outsideDhakaCharge))
+        && (!('districtCharges' in data) || data.districtCharges is map)
+        && (!('lowStockThreshold' in data) || isValidNonNegNumber(data.lowStockThreshold))
+        && (!('autoDispatchSteadfast' in data) || data.autoDispatchSteadfast is bool)
+        && (!('cloudflareWorkerUrl' in data) || isValidString(data.cloudflareWorkerUrl, 0, 500))
         && (!('sections' in data) || data.sections is map)
         && (!('paymentConfig' in data) || data.paymentConfig is map)
         && (!('socialConfig' in data) || data.socialConfig is map)

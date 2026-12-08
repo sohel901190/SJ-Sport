@@ -933,6 +933,44 @@ async function startServer(): Promise<void> {
     res.json({ token, method: 'password' });
   });
 
+  app.post('/api/admin/email-login', (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!email || !password) {
+      res.status(400).json({ error: 'Admin email and password are required.' });
+      return;
+    }
+    const allowed = store.adminEmails.some((e) => e.trim().toLowerCase() === email);
+    if (!allowed) {
+      res.status(403).json({ error: 'This email is not authorized as an admin.' });
+      return;
+    }
+    const envConfigured = Boolean(process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.length > 0);
+    if (!envConfigured && !store.adminAuth?.hash) {
+      if (password.length < 4 || password.length > 128) {
+        res.status(400).json({ error: 'Password must be between 4 and 128 characters.' });
+        return;
+      }
+      const hashed = hashPassword(password);
+      store.adminAuth = {
+        salt: hashed.salt,
+        hash: hashed.hash,
+        updatedAt: new Date().toISOString(),
+      };
+      persistStore(store);
+    } else if (!verifyPasswordAgainstEnvOrHash(password)) {
+      res.status(401).json({ error: 'Invalid admin password.' });
+      return;
+    }
+    const token = signAdminToken({
+      sub: email,
+      role: 'admin',
+      method: 'password',
+      exp: Date.now() + 24 * 60 * 60 * 1000,
+    });
+    res.json({ token, email, method: 'password' });
+  });
+
   app.post('/api/admin/google-session', async (req: Request, res: Response) => {
     const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken : '';
     const fbUser = await verifyFirebaseIdToken(idToken);
@@ -940,7 +978,8 @@ async function startServer(): Promise<void> {
       res.status(401).json({ error: 'Verified Google account required.' });
       return;
     }
-    if (!store.adminEmails.includes(fbUser.email)) {
+    const allowed = store.adminEmails.some((e) => e.trim().toLowerCase() === fbUser.email.toLowerCase());
+    if (!allowed) {
       res.status(403).json({ error: 'Your Google account is not authorized as an admin.' });
       return;
     }

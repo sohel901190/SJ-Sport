@@ -59,7 +59,7 @@
         "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "nameBn": { "type": "string", "maxLength": 120 },
         "nameEn": { "type": "string", "maxLength": 120 },
-        "image": { "type": "string", "maxLength": 1000 },
+        "image": { "type": "string", "maxLength": 250000 },
         "order": { "type": "number" },
         "active": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -79,7 +79,7 @@
         "ctaBn": { "type": "string", "maxLength": 80 },
         "ctaEn": { "type": "string", "maxLength": 80 },
         "ctaLink": { "type": "string", "maxLength": 200 },
-        "image": { "type": "string", "maxLength": 1000 },
+        "image": { "type": "string", "maxLength": 250000 },
         "order": { "type": "number" },
         "active": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -93,8 +93,8 @@
       "properties": {
         "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "brandName": { "type": "string", "maxLength": 100 },
-        "logoUrl": { "type": "string", "maxLength": 1000 },
-        "faviconUrl": { "type": "string", "maxLength": 1000 },
+        "logoUrl": { "type": "string", "maxLength": 250000 },
+        "faviconUrl": { "type": "string", "maxLength": 250000 },
         "primaryColor": { "type": "string", "maxLength": 32 },
         "accentColor": { "type": "string", "maxLength": 32 },
         "defaultLang": { "type": "string", "enum": ["bn", "en"] },
@@ -104,6 +104,14 @@
         "freeDeliveryThreshold": { "type": "number" },
         "dhakaDeliveryCharge": { "type": "number" },
         "outsideDhakaCharge": { "type": "number" },
+        "districtCharges": { "type": "object" },
+        "lowStockThreshold": { "type": "number" },
+        "autoDispatchSteadfast": { "type": "boolean" },
+        "cloudflareWorkerUrl": { "type": "string", "maxLength": 500 },
+        "sections": { "type": "object" },
+        "paymentConfig": { "type": "object" },
+        "socialConfig": { "type": "object" },
+        "socialPosts": { "type": "array" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "brandName", "updatedAt"]
